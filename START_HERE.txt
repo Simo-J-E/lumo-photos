@@ -1,0 +1,44 @@
+LUMO PHOTOS, QUICK START
+
+1. Install Docker Desktop and open it.
+2. Extract this ZIP file.
+3. Open PowerShell or Terminal inside the extracted lumo-photos folder.
+4. Run:
+
+   docker compose up --build
+
+5. Wait until the web and API services report healthy.
+6. Open http://localhost:3000
+
+Development accounts:
+
+Customer
+Email: customer@lumo.local
+Password: Customer123!
+
+Photographer
+Email: aino@lumo.local
+Password: Photographer123!
+
+Admin
+Email: admin@lumo.local
+Password: Admin12345!
+
+Test card: 4242 4242 4242 4242
+Use any future expiry and any CVC.
+
+Other pages:
+API documentation: http://localhost:8080/swagger
+Email inbox: http://localhost:8025
+MinIO console: http://localhost:9001
+
+Stop the project with Ctrl+C.
+Start it again with:
+
+   docker compose up
+
+Delete all local project data with:
+
+   docker compose down -v
+
+Full instructions are in README.md.

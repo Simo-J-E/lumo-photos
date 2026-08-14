@@ -1,0 +1,93 @@
+name: lumo-photos
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-lumo}
+      POSTGRES_USER: ${POSTGRES_USER:-lumo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lumo_dev_only}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lumo} -d ${POSTGRES_DB:-lumo}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-lumo}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-lumo_minio_dev_only}
+    ports:
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./apps/api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB:-lumo};Username=${POSTGRES_USER:-lumo};Password=${POSTGRES_PASSWORD:-lumo_dev_only}
+      App__FrontendUrl: http://localhost:3000
+      App__MinioEndpoint: minio:9000
+      App__MinioAccessKey: ${MINIO_ROOT_USER:-lumo}
+      App__MinioSecretKey: ${MINIO_ROOT_PASSWORD:-lumo_minio_dev_only}
+      App__SmtpHost: mailpit
+      App__SmtpPort: 1025
+      Stripe__SecretKey: ${STRIPE_SECRET_KEY:-sk_test_replace_me}
+      Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET:-whsec_replace_me}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  web:
+    build:
+      context: ./apps/web
+    environment:
+      API_INTERNAL_URL: http://api:8080
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres_data:
+  minio_data:
+

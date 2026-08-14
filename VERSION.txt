@@ -1,0 +1,5 @@
+1.0.2
+
+Fixes:
+- Development admin password now meets the API password policy.
+- Photographer sorting and filters now run on database entities before response mapping.

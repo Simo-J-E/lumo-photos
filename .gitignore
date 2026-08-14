@@ -1,0 +1,10 @@
+.env
+**/.env.local
+**/node_modules
+**/.next
+**/bin
+**/obj
+playwright-report
+test-results
+*.zip
+
